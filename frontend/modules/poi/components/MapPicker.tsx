@@ -111,12 +111,24 @@ export default memo(function MapPicker({ lat, lng, radius, onChange }: MapPicker
       <AddressSearch onSelect={handleSearchSelect} />
 
       {/* Map */}
-      <div className="rounded-xl overflow-hidden border border-gray-200" style={{ height: 360 }}>
+      {/* translateZ(0) forces its own GPU compositing layer so the rounded
+          `overflow-hidden` clip doesn't force Leaflet's panning/zooming
+          transforms to repaint on the main thread every frame. */}
+      <div
+        className="rounded-xl overflow-hidden border border-gray-200"
+        style={{ height: 360, transform: "translateZ(0)" }}
+      >
         <MapContainer
           center={initialCenter.current}
           zoom={lat !== null && lng !== null ? 17 : 6}
           style={{ height: "100%", width: "100%" }}
           preferCanvas
+          zoomSnap={0.5}
+          zoomDelta={0.5}
+          wheelPxPerZoomLevel={100}
+          fadeAnimation
+          markerZoomAnimation
+          inertia
         >
           {/* Esri World Street Map tiles */}
           <TileLayer
@@ -124,16 +136,19 @@ export default memo(function MapPicker({ lat, lng, radius, onChange }: MapPicker
             url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
             keepBuffer={4}
             updateWhenZooming={false}
+            updateWhenIdle
           />
 
           {/* Fly to geocoded result */}
           <FlyTo target={flyTarget} />
 
-          {/* Allowed boundary — dashed orange ring */}
+          {/* Allowed boundary — dashed orange ring (non-interactive: skips
+              per-render pointer-event binding and hit-testing overhead) */}
           <Circle
             center={BOUNDARY_CENTER}
             radius={BOUNDARY_RADIUS_M}
             pathOptions={boundaryPathOptions}
+            interactive={false}
           />
 
           {/* Click anywhere on the map to place / move marker */}
@@ -151,6 +166,7 @@ export default memo(function MapPicker({ lat, lng, radius, onChange }: MapPicker
                 center={position}
                 radius={radius}
                 pathOptions={markerCirclePathOptions}
+                interactive={false}
               />
             </>
           )}
