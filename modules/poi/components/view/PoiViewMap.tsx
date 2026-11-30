@@ -26,10 +26,13 @@ interface Props {
   name: string;
 }
 
-/** Read-only Leaflet map used in the POI detail view — mirrors the tile
- *  source / icon fix used by MapPicker so it renders reliably instead of
- *  relying on the OpenStreetMap `export/embed.html` iframe, which is often
- *  blocked or rate-limited and renders blank. */
+/** Read-only Leaflet map used in the POI detail view. Uses the standard
+ *  OpenStreetMap raster tiles (widely reachable) instead of the Esri
+ *  `arcgisonline.com` tiles used by MapPicker — that host is blocked/
+ *  unreachable on some networks, which made tiles fail to load and show
+ *  the browser's broken-image placeholder — and instead of the old
+ *  `export/embed.html` iframe, which is often rate-limited and renders
+ *  blank. */
 export default memo(function PoiViewMap({ lat, lng, radius, name }: Props) {
   useFixLeafletIcons();
 
@@ -44,8 +47,9 @@ export default memo(function PoiViewMap({ lat, lng, radius, name }: Props) {
       attributionControl={false}
     >
       <TileLayer
-        attribution="Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, OpenStreetMap contributors"
-        url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        subdomains="abc"
       />
       <Marker position={position} />
       <Circle
