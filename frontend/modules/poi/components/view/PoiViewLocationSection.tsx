@@ -1,3 +1,16 @@
+"use client";
+
+import dynamic from "next/dynamic";
+
+const PoiViewMap = dynamic(() => import("./PoiViewMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-full w-full flex items-center justify-center text-sm text-gray-400 bg-gray-50">
+      Đang tải bản đồ…
+    </div>
+  ),
+});
+
 interface Props {
   lat: number;
   lng: number;
@@ -26,8 +39,6 @@ function IconMapPin() {
 }
 
 export default function PoiViewLocationSection({ lat, lng, name, radius, address, websiteUrl }: Props) {
-  const delta = 0.003;
-  const embedSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - delta},${lat - delta},${lng + delta},${lat + delta}&layer=mapnik&marker=${lat},${lng}`;
   const mapLink = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}&zoom=18`;
 
   return (
@@ -57,15 +68,7 @@ export default function PoiViewLocationSection({ lat, lng, name, radius, address
       <div>
         <p className="text-xs text-gray-500 mb-1">Map Location</p>
         <div className="relative w-full h-44 sm:h-56 lg:h-64 rounded-xl overflow-hidden border border-gray-200">
-          <iframe
-            title={`Map for ${name}`}
-            src={embedSrc}
-            width="100%"
-            height="100%"
-            style={{ border: 0 }}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-          />
+          <PoiViewMap lat={lat} lng={lng} radius={radius} name={name} />
           <a
             href={mapLink}
             target="_blank"
