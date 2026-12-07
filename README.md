@@ -229,6 +229,4 @@ Every backend endpoint returns a unified response envelope:
 
 ---
 
-## License
 
-This project is licensed under the [MIT License](LICENSE).
