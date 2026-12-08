@@ -2,11 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 
-interface NominatimResult {
-  place_id: number;
-  display_name: string;
-  lat: string;
-  lon: string;
+interface GeocodeResult {
+  displayName: string;
+  lat: number;
+  lon: number;
+}
+
+interface GeocodeApiResponse {
+  success: boolean;
+  message: string;
+  data: GeocodeResult[] | null;
 }
 
 interface AddressSearchProps {
@@ -15,9 +20,10 @@ interface AddressSearchProps {
 
 export default function AddressSearch({ onSelect }: AddressSearchProps) {
   const [query, setQuery]         = useState("");
-  const [results, setResults]     = useState<NominatimResult[]>([]);
+  const [results, setResults]     = useState<GeocodeResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [open, setOpen]           = useState(false);
+  const [error, setError]         = useState<string | null>(null);
   const debounceRef               = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapperRef                = useRef<HTMLDivElement>(null);
 
@@ -33,37 +39,39 @@ export default function AddressSearch({ onSelect }: AddressSearchProps) {
 
   const search = (value: string) => {
     setQuery(value);
+    setError(null);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (!value.trim()) { setResults([]); setOpen(false); return; }
 
     debounceRef.current = setTimeout(async () => {
       setSearching(true);
       try {
-        const params = new URLSearchParams({
-          q: value,
-          format: "json",
-          limit: "5",
-          countrycodes: "vn",
-          "accept-language": "vi,en",
-        });
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?${params}`,
-          { headers: { "Accept-Language": "vi,en" } }
+          `/api/poi/geocode?q=${encodeURIComponent(value)}`,
+          { method: "GET" }
         );
-        const data: NominatimResult[] = await res.json();
-        setResults(data);
+        const json: GeocodeApiResponse = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.message || `HTTP ${res.status}`);
+        }
+        setResults(json.data ?? []);
+        setError(null);
         setOpen(true);
       } catch {
+        // Fetch can fail for network/backend-outage reasons; surface this so
+        // the user isn't left thinking the map simply ignored their input.
         setResults([]);
+        setError("Không thể kết nối đến dịch vụ tìm kiếm địa chỉ. Vui lòng kiểm tra kết nối mạng hoặc click trực tiếp lên bản đồ để ghim vị trí.");
+        setOpen(true);
       } finally {
         setSearching(false);
       }
     }, 400);
   };
 
-  const select = (r: NominatimResult) => {
-    onSelect(parseFloat(r.lat), parseFloat(r.lon));
-    setQuery(r.display_name);
+  const select = (r: GeocodeResult) => {
+    onSelect(r.lat, r.lon);
+    setQuery(r.displayName);
     setOpen(false);
     setResults([]);
   };
@@ -91,7 +99,7 @@ export default function AddressSearch({ onSelect }: AddressSearchProps) {
         {query && !searching && (
           <button
             type="button"
-            onClick={() => { setQuery(""); setResults([]); setOpen(false); }}
+            onClick={() => { setQuery(""); setResults([]); setOpen(false); setError(null); }}
             className="text-gray-400 hover:text-gray-600"
             aria-label="Clear"
           >
@@ -102,17 +110,23 @@ export default function AddressSearch({ onSelect }: AddressSearchProps) {
         )}
       </div>
 
-      {open && results.length > 0 && (
+      {open && error && (
+        <div className="absolute z-[1000] mt-1 w-full bg-white border border-red-200 rounded-lg shadow-lg px-4 py-3 text-sm text-red-500">
+          {error}
+        </div>
+      )}
+
+      {open && !error && results.length > 0 && (
         <ul className="absolute z-[1000] mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto text-sm">
-          {results.map((r) => (
-            <li key={r.place_id}>
+          {results.map((r, i) => (
+            <li key={`${r.lat}-${r.lon}-${i}`}>
               <button
                 type="button"
                 onClick={() => select(r)}
                 className="w-full text-left px-4 py-2.5 hover:bg-orange-50 text-gray-700 truncate"
-                title={r.display_name}
+                title={r.displayName}
               >
-                {r.display_name}
+                {r.displayName}
               </button>
             </li>
           ))}
@@ -122,7 +136,7 @@ export default function AddressSearch({ onSelect }: AddressSearchProps) {
         </ul>
       )}
 
-      {open && results.length === 0 && !searching && query.trim() && (
+      {open && !error && results.length === 0 && !searching && query.trim() && (
         <div className="absolute z-[1000] mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg px-4 py-3 text-sm text-gray-500">
           Không tìm thấy kết quả.
         </div>
