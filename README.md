@@ -41,6 +41,12 @@ FlavorTales is a platform designed to bridge local food vendors and travellers. 
 
 ## System Architecture
 
+![System Design](/docs/system-design/System%20Design.png)
+
+*High-level architecture: Cloudflare-fronted reverse proxy routes traffic to the Spring Boot modular monolith, which fans out to MySQL (primary + read replica, GTID replication), Redis cache, MongoDB search index, and Cloudflare R2 object storage.*
+
+> 📁 Diagram source: [`docs/system-design/`](/docs/system-design). The image above is rendered at full resolution — open it directly or click to zoom if your viewer scales it down, as some labels are dense at thumbnail size.
+
 ### Backend — Spring Boot Multi-Module
 
 | Module | Responsibility |
@@ -217,15 +223,6 @@ Every backend endpoint returns a unified response envelope:
 ```
 
 **Authentication:** JWT issued on login, stored in HTTP-only cookies. All routes except `/api/auth/**` require a valid bearer token. Sessions are stateless.
-
----
-
-## Contributing
-
-1. Create your feature branch from the appropriate source branch (`backend`, `frontend`, `database`, or `infrastructure`).
-2. Commit your changes with clear, descriptive messages.
-3. Open a Pull Request targeting the correct branch (not `main` directly).
-4. Ensure all tests pass before requesting review.
 
 ---
 
