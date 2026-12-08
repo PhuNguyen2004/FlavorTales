@@ -2,9 +2,11 @@ package com.flavortales.poi.controller;
 
 import com.flavortales.common.dto.ApiResponse;
 import com.flavortales.poi.dto.CreatePoiRequest;
+import com.flavortales.poi.dto.GeocodeResultDto;
 import com.flavortales.poi.dto.PoiResponse;
 import com.flavortales.poi.dto.UpdatePoiRequest;
 import com.flavortales.poi.entity.PoiStatus;
+import com.flavortales.poi.service.GeocodingService;
 import com.flavortales.poi.service.PoiService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ import java.util.Map;
 public class PoiController {
 
     private final PoiService poiService;
+    private final GeocodingService geocodingService;
 
     /**
      * POST /api/poi
@@ -189,6 +192,29 @@ public class PoiController {
     public ResponseEntity<ApiResponse<Map<String, Long>>> getPoiStats() {
         long activePois = poiService.countByStatus(PoiStatus.active);
         return ResponseEntity.ok(ApiResponse.success("POI stats retrieved", Map.of("activePois", activePois)));
+    }
+
+    /**
+     * GET /api/poi/geocode?q=...
+     * Server-side proxy for address search (Nominatim/OpenStreetMap), used by
+     * the vendor map picker. Proxying avoids client-side DNS/network issues
+     * some vendors hit when calling openstreetmap.org directly from the browser.
+     */
+    @GetMapping("/geocode")
+    public ResponseEntity<ApiResponse<List<GeocodeResultDto>>> geocode(
+            @RequestParam("q") String query) {
+
+        if (query == null || query.isBlank()) {
+            return ResponseEntity.ok(ApiResponse.success("Empty query", List.of()));
+        }
+
+        try {
+            List<GeocodeResultDto> results = geocodingService.search(query);
+            return ResponseEntity.ok(ApiResponse.success("Geocode results retrieved", results));
+        } catch (GeocodingService.GeocodingUnavailableException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error("Không thể kết nối đến dịch vụ tìm kiếm địa chỉ"));
+        }
     }
 
     // ── Helper ────────────────────────────────────────────────────────────────

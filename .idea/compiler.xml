@@ -6,13 +6,47 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="streetbite" />
+      </profile>
+      <profile name="Annotation profile for flavortales" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.42/lombok-1.18.42.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/mapstruct/mapstruct-processor/1.6.3/mapstruct-processor-1.6.3.jar" />
+        </processorPath>
+        <module name="flavortales-moderation" />
+        <module name="flavortales-analytics" />
+        <module name="flavortales-content" />
+        <module name="flavortales-audio" />
+        <module name="flavortales-auth" />
+        <module name="flavortales-poi" />
+        <module name="flavortales-notification" />
+        <module name="flavortales-file" />
+        <module name="flavortales-search" />
+        <module name="flavortales-location" />
+        <module name="flavortales-user" />
+        <module name="flavortales-app" />
+        <module name="flavortales-common" />
       </profile>
     </annotationProcessing>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
-      <module name="streetbite" options="-parameters" />
+      <module name="flavortales-analytics" options="-parameters" />
+      <module name="flavortales-app" options="-parameters" />
+      <module name="flavortales-audio" options="-parameters" />
+      <module name="flavortales-auth" options="-parameters" />
+      <module name="flavortales-common" options="-parameters" />
+      <module name="flavortales-content" options="-parameters" />
+      <module name="flavortales-file" options="-parameters" />
+      <module name="flavortales-location" options="-parameters" />
+      <module name="flavortales-moderation" options="-parameters" />
+      <module name="flavortales-notification" options="-parameters" />
+      <module name="flavortales-poi" options="-parameters" />
+      <module name="flavortales-search" options="-parameters" />
+      <module name="flavortales-user" options="-parameters" />
+      <module name="streetbite" options="" />
     </option>
   </component>
 </project>
